@@ -1,0 +1,36 @@
+# fanart-archiver 示例配置。复制为 config.toml 后按需修改（config.toml 不入库）。
+# 所有路径用正斜杠或双反斜杠。
+
+[general]
+# 下载根目录；实际落盘为 <根>/<站点>/<编号或R18>/<作者>/<作品>/<文件>
+download_root = "D:/__Fanart"
+# 每个站点最低点赞阈值（0 = 不过滤）
+default_min_likes = 50
+# 网络
+proxy = "http://127.0.0.1:7897"
+timeout = 30
+retries = 3
+# 每秒最多请求数（分站点覆盖）
+default_rate = 1.0
+
+[dedup]
+# 作品级去重（site + work_id）永远开启
+# 内容哈希（sha256）开启后会读文件，大库会慢
+enable_content_hash = true
+# 感知哈希需要 Pillow，默认关闭
+enable_perceptual_hash = false
+
+[sites.pixiv]
+enabled = false          # 本版跳过 pixiv 登录态
+weight = 1.0
+min_likes = 100
+
+[sites.twitter]
+enabled = false          # 等站点实测结果
+weight = 0.5
+min_likes = 20
+
+[sites.bilibili]
+enabled = false
+weight = 1.5
+min_likes = 50
