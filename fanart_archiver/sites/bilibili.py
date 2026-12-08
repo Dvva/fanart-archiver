@@ -13,8 +13,8 @@ class BilibiliAdapter(SiteAdapter):
         return {
             "dynamics_opus": {
                 "status": "blocked",
-                "evidence": "api/polymer/web-dynamic/v1/feed/space 返回 412（直连与代理均 412）",
-                "blocked_by": "需 wbi 签名 + 有效 cookie；cred 中 bilibili cookie 已失效（nav isLogin=false）",
+                "evidence": "CookieCloud 有 33 字段并已 cred pull，但 nav 仍 isLogin=false；动态接口直连/代理均 412",
+                "blocked_by": "SESSDATA 服务端不认（疑似同步了旧会话），或需设备/IP 绑定",
             },
             "article": {
                 "status": "partial",

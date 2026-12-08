@@ -13,8 +13,8 @@ class TwitterAdapter(SiteAdapter):
         return {
             "profile_timeline": {
                 "status": "blocked",
-                "evidence": "gallery-dl 返回空列表（仅 meta 条目）；syndication timeline 端点无响应",
-                "blocked_by": "需要 cookie / auth_token；cred 中 twitter 为 empty",
+                "evidence": "cookie 有效（cred pull 后 x.com/home 200 且不跳登录），但 gallery-dl 1.32.2 对多个账号均返回 0 条",
+                "blocked_by": "gallery-dl 的 twitter extractor 失效（非凭据问题），需自写或换工具",
             },
             "bookmarks": {
                 "status": "blocked",
