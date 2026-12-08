@@ -11,6 +11,8 @@ _REGISTRY = {
     "twitter": "fanart_archiver.sites.twitter:TwitterAdapter",
     "bilibili": "fanart_archiver.sites.bilibili:BilibiliAdapter",
     "dlsite": "fanart_archiver.sites.dlsite:DlsiteAdapter",
+    "xiaohongshu": "fanart_archiver.sites.xiaohongshu:XiaohongshuAdapter",
+    "patreon": "fanart_archiver.sites.patreon:PatreonAdapter",
 }
 
 
