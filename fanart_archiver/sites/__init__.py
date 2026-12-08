@@ -10,6 +10,7 @@ _REGISTRY = {
     "pixiv": "fanart_archiver.sites.pixiv:PixivAdapter",
     "twitter": "fanart_archiver.sites.twitter:TwitterAdapter",
     "bilibili": "fanart_archiver.sites.bilibili:BilibiliAdapter",
+    "dlsite": "fanart_archiver.sites.dlsite:DlsiteAdapter",
 }
 
 
