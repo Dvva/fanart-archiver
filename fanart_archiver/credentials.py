@@ -1,42 +1,38 @@
-"""凭据获取：统一走外部 `cred` CLI，本仓库不保存任何明文 cookie。"""
+"""凭据读取：按 `rules/22-凭据镜像与分发.md` 从 cred 镜像读 cookie。
+
+约定：
+- 长期脚本**从镜像文件读**，不 `subprocess` 调 `cred get`（依赖 PATH、慢、拿不到结构化内容）；
+- 镜像由 `cred pull` / `cred refresh` 写，脚本只读；
+- 读到的 cookie 只放内存，不进日志、不进仓库、不复制到项目目录。
+"""
 
 from __future__ import annotations
 
-import json
-import shutil
-import subprocess
+from pathlib import Path
 
 
-def cred_get(site: str, timeout: int = 20) -> str:
-    """取某站点的 cookie 字符串（`cred get <site>` 的 value 字段）。
+def _cred_home() -> Path:
+    return Path.home() / ".config" / "cred"
 
-    任何异常都返回空串，让调用方按「未登录」降级处理，不把 cookie 打进日志。
+
+def read_cookie(site: str) -> str:
+    """读站点的 cookie 串（`k=v; k=v`）。
+
+    `mirror/<site>/cookie.txt` 优先，回退 `sites/<site>/cookie.txt`；
+    两份都不存在（站点没拉过 / 没登录）返回空串，由调用方按未登录降级。
     """
-    exe = shutil.which("cred")
-    if not exe:
-        return ""
-    try:
-        proc = subprocess.run(
-            [exe, "get", site],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=timeout,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return ""
-    if proc.returncode != 0:
-        return ""
-    try:
-        data = json.loads(proc.stdout)
-    except json.JSONDecodeError:
-        return ""
-    if not isinstance(data, dict):
-        return ""
-    return str(data.get("value") or "").strip()
+    for path in (
+        _cred_home() / "mirror" / site / "cookie.txt",
+        _cred_home() / "sites" / site / "cookie.txt",
+    ):
+        try:
+            if path.is_file():
+                return path.read_text(encoding="utf-8").strip()
+        except OSError:
+            continue
+    return ""
 
 
 def has_cookie(site: str) -> bool:
     """是否拿到了非空 cookie。"""
-    return bool(cred_get(site))
+    return bool(read_cookie(site))

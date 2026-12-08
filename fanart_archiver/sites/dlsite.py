@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Iterable
 
 from ..config import Config
-from ..credentials import cred_get
+from ..credentials import read_cookie
 from ..downloader import Downloader, RateLimiter
 from ..models import Work
 from ..storage import Storage
@@ -96,7 +96,7 @@ class DlsiteAdapter(SiteAdapter):
     def __init__(self, config: Config, storage: Storage):
         super().__init__(config, storage)
         self.session.headers["Referer"] = "https://www.dlsite.com/"
-        cookie = cred_get(self.name)
+        cookie = read_cookie(self.name)
         if cookie:
             self.session.headers["Cookie"] = cookie
         rate = self.site_config.rate or config.general.default_rate or 1.0

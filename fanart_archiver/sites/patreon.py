@@ -8,7 +8,7 @@ TLS 指纹，`requests` 的 TLS 栈过不去，需要 curl_cffi 或 playwright�
 from __future__ import annotations
 
 from ..config import Config
-from ..credentials import cred_get
+from ..credentials import read_cookie
 from ..downloader import RateLimiter
 from ..models import Work
 from ..storage import Storage
@@ -23,7 +23,7 @@ class PatreonAdapter(SiteAdapter):
     def __init__(self, config: Config, storage: Storage):
         super().__init__(config, storage)
         self.session.headers["Referer"] = "https://www.patreon.com/"
-        cookie = cred_get(self.name)
+        cookie = read_cookie(self.name)
         if cookie:
             self.session.headers["Cookie"] = cookie
         rate = self.site_config.rate or config.general.default_rate or 1.0
