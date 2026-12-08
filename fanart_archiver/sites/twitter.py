@@ -13,8 +13,8 @@ class TwitterAdapter(SiteAdapter):
         return {
             "profile_timeline": {
                 "status": "blocked",
-                "evidence": "cookie 有效（cred pull 后 x.com/home 200 且不跳登录），但 gallery-dl 1.32.2 对多个账号均返回 0 条",
-                "blocked_by": "gallery-dl 的 twitter extractor 失效（非凭据问题），需自写或换工具",
+                "evidence": "cookie 有效（x.com/home 200），但用户确认该推特账号已被封禁",
+                "blocked_by": "账号封禁，本版放弃 X",
             },
             "bookmarks": {
                 "status": "blocked",
