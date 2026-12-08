@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -29,6 +30,13 @@ def build_parser() -> argparse.ArgumentParser:
     st = sub.add_parser("site-test", help="跑站点免登录能力探测")
     st.add_argument("site", help="站点名，如 twitter / bilibili")
     st.add_argument("--json", action="store_true", help="输出 JSON")
+
+    pl = sub.add_parser("pull", help="拉取某站点的作品并下载")
+    pl.add_argument("site", help="站点名，如 bilibili")
+    pl.add_argument("--user", default="", help="目标用户 ID（bilibili 为 UP 主 mid；留空用当前登录账号）")
+    pl.add_argument("--max", type=int, default=20, dest="max_items", help="最多取多少个作品（默认 20）")
+    pl.add_argument("--min-likes", type=int, default=0, help="只下载点赞数不低于该值的作品")
+    pl.add_argument("--dry-run", action="store_true", help="只列出，不下载")
     return parser
 
 
@@ -73,6 +81,58 @@ def cmd_site_test(cfg, storage: Storage, site: str, as_json: bool) -> int:
     return 0
 
 
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def cmd_pull(cfg, storage: Storage, site: str, user: str, max_items: int, min_likes: int, dry_run: bool) -> int:
+    """通用拉取流程：列作品 → 过滤 → 下载 → 入库。"""
+    adapter = get_adapter(site, cfg, storage)
+    try:
+        works = list(adapter.list_works(user=user, max_items=max_items))
+    except Exception as exc:  # noqa: BLE001 - 站点实现差异大，统一兜底
+        print(f"[错误] {site} 取列表失败：{exc}")
+        return 2
+
+    print(f"{site}: 拉到 {len(works)} 个候选作品")
+    total = kept = skipped = failed = 0
+    for work in works:
+        total += 1
+        if work.likes < min_likes:
+            print(f"  跳过（点赞 {work.likes} < {min_likes}）{work.work_id} {work.title}")
+            skipped += 1
+            continue
+        if storage.download_status(site, work.work_id) == "ok":
+            print(f"  跳过（已下载）{work.work_id}")
+            skipped += 1
+            continue
+        if dry_run:
+            print(f"  [dry-run] {work.work_id} 图 {work.page_count} 张 赞 {work.likes} 《{work.title}》")
+            kept += 1
+            continue
+
+        storage.upsert_work(work)
+        try:
+            paths = adapter.download(work)
+        except Exception as exc:  # noqa: BLE001
+            storage.mark_download(site, work.work_id, "failed", str(exc)[:200])
+            print(f"  失败 {work.work_id}：{exc}")
+            failed += 1
+            continue
+        for path in paths:
+            storage.add_file(site, work.work_id, str(path), sha256=_sha256(path), size=path.stat().st_size)
+        storage.mark_download(site, work.work_id, "ok")
+        kept += 1
+        print(f"  完成 {work.work_id} → {len(paths)} 个文件《{work.title}》")
+
+    print(f"汇总：候选 {total}，下载 {kept}，跳过 {skipped}，失败 {failed}")
+    return 0 if failed == 0 else 1
+
+
 def _force_utf8() -> None:
     """Windows 控制台默认 cp936，中文会乱码；统一按 UTF-8 输出。"""
     for stream in (sys.stdout, sys.stderr):
@@ -94,6 +154,16 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_sites(cfg)
         if args.command == "site-test":
             return cmd_site_test(cfg, storage, args.site, args.json)
+        if args.command == "pull":
+            return cmd_pull(
+                cfg,
+                storage,
+                args.site,
+                args.user,
+                args.max_items,
+                args.min_likes,
+                args.dry_run,
+            )
     finally:
         storage.close()
     return 0

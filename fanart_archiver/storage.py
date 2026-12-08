@@ -147,6 +147,15 @@ class Storage:
         )
         self.conn.commit()
 
+    def download_status(self, site: str, work_id: str) -> str:
+        """返回 ok / failed / skipped / 空串（没记录）。"""
+        cur = self.conn.execute(
+            "SELECT status FROM download_history WHERE site=? AND work_id=?",
+            (site, work_id),
+        )
+        row = cur.fetchone()
+        return row["status"] if row else ""
+
     # ---------- capability ----------
     def set_capability(
         self,
